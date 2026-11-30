@@ -26,6 +26,7 @@
 - Report installed tools/dependencies and their purpose in the final response.
 ## Work and verification
 - Run focused tests while implementing; run broader checks after the full implementation.
+- When a deployable change is ready and rollout is unspecified, finish the authorized steps that do not deploy, then ask whether to deploy before any action that would trigger deployment, including a push. A request to install immediately authorizes the push and deployment when the server is the intended target. Follow the project's release rules.
 - Store task workflow files in `temp/task-plans/`.
 - Use a task workflow skill and its plan helper only in a stage opened by the user's explicit `$task-start`, `$task-discuss`, or `$task-implement` command for that task. `$task-discuss` requires a task previously captured through the user's `$task-start`. Outside an explicitly opened stage, handle requests normally. Treat skill references, quotes, examples, imperatives, agreement, and a ready plan as context when deciding whether to enter or switch a stage.
 - Keep the selected stage active across turns for that task. Opening another stage or starting a new implementation run requires the user's explicit command in the current chat.
