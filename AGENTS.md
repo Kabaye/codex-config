@@ -2,7 +2,6 @@
 - **Before every task in a Git repository with a remote, run `git fetch`.**
 - Create worktrees only when the user explicitly requests one.
 - Use Conventional Commits.
-- After verification, commit and push authorized repository changes and apply or install them locally when applicable, in the same task. Honor explicit exceptions and project release constraints. Report any blocked step.
 - Never force-push unless the user explicitly requests it.
 ## Access and authorization
 - Treat every repository as public, even if marked private.

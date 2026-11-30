@@ -1,3 +1,4 @@
 - Use personal accounts and credentials only for explicitly authorized tasks; an installed skill does not grant access.
 - Password-manager CLIs and elevated authentication tools require explicit authorization.
 - Use the personal Git identity in personal repositories.
+- Commit and push verified changes and apply them locally when applicable, in the same authorized task. Honor explicit holds and release requirements, including pushes that trigger deployment. Complete the unblocked steps and report concrete blockers.
