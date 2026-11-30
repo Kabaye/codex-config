@@ -35,7 +35,8 @@
       ],
       "project_skills": [
         "codex-update",
-        "connect-vpn"
+        "connect-vpn",
+        "for-long-running-tasks"
       ]
     },
     "private": {
