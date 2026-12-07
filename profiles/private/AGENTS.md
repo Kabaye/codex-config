@@ -1,5 +1,5 @@
 - Use personal accounts and credentials only for explicitly authorized tasks; an installed skill does not grant access.
-- Do not use the 1Password CLI (`op`).
-- For authorized Windows tasks, trigger required UAC prompts directly. The user confirms the prompt in Windows.
+- Use the 1Password CLI (`op`) only when the user explicitly asks to use it.
+- The user pre-approves opening all required UAC prompts for authorized Windows tasks. Trigger them without asking in chat. The user handles any confirmation in Windows.
 - Use the personal Git identity in personal repositories.
 - Commit and push verified changes and apply them locally when applicable, in the same authorized task. Honor explicit holds and release requirements, including pushes that trigger deployment. Complete the unblocked steps and report concrete blockers.
