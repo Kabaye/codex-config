@@ -7,7 +7,7 @@
 - Treat every repository as public, even if marked private.
 - Never commit secrets or private information in files or Git metadata. Use synthetic data and portable placeholders instead of personal, financial or infrastructure details.
 - Display secrets or private information only when the user explicitly requests those details.
-- Before SSH, check `access-personal` for the resource's source: native SSH with 1Password for `agent`, its helper for `file`. Change modes or grant file exceptions only at the user's explicit request.
+- Before SSH, check `access-personal` for the resource's source. For `agent`, choose a client configured for 1Password. For `file`, use the helper with an explicit `--client`. Change modes or grant file exceptions only at the user's explicit request.
 - The user pre-approves opening all required UAC prompts for authorized Windows tasks. Trigger them without asking in chat. The user handles any confirmation in Windows.
 ## Tools and interfaces
 - Prefer a suitable installed CLI, then API/MCP, then browser, then desktop Computer Use. Fix invocation errors before falling back; respect access denials across interfaces.
