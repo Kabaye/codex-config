@@ -1,6 +1,9 @@
 ## Git and workspace
 - **Before every task in a Git repository with a remote, run `git fetch`.**
-- Create worktrees only when the user explicitly requests one.
+- Use the existing checkout and work on the repository's default branch (`main` or `master`).
+- Create branches, tags, or stashes only at the user's explicit request.
+- If parallel work needs a separate checkout, ask the user whether to use a worktree or a clone and where to put it. Once the work is safely integrated or handed off, remove the temporary checkout and any temporary branch created for it.
+- Report pre-existing local changes and stashes with their date and purpose when known. Ask the user how to handle them before modifying, moving, or discarding them.
 - Use Conventional Commits.
 - Never force-push unless the user explicitly requests it.
 ## Access and authorization
