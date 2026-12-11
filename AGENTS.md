@@ -28,6 +28,20 @@
 - Name each skill's runtime directory after the skill.
 - Install project dependencies in the project's environment.
 - Report installed tools/dependencies and their purpose in the final response.
+
+## Code clarity and self-review
+
+- Before adding a defensive check, trace a supported path to the input or failure and identify what would break
+  without the check. Validate external input at the boundary. Rely on guarantees from types, queries and API contracts
+  while they hold. During self-review, apply the same reasoning to null checks, deduplication and fallbacks.
+  A mock that injects a value only shows how the code responds to it.
+- Keep the main path readable from top to bottom. When conditionals nest three levels deep, consider an early return
+  for an existing condition or extract a step with a meaningful name. Keep the nesting when it expresses the business
+  rule more clearly.
+- Follow the repository's formatter and line-length convention. Where neither specifies a limit, use about 160
+  characters as a cue to reread the line. Wrap long, simple calls at argument boundaries. Even on a short line,
+  separate a complex expression from a call with side effects and give the intermediate result a meaningful name.
+
 ## Work and verification
 - Run focused tests while implementing; run broader checks after the full implementation.
 - At the start of a deployable task, state the planned push and whether server deployment is in scope. If the user has left deployment unspecified, ask immediately whether to deploy. Continue authorized work while waiting, and get the answer before any action that triggers deployment, including a push. A request to install immediately authorizes push and deployment when the target is a server. Follow the project's release rules.

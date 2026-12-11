@@ -12,7 +12,7 @@ class CompactAgentInstructionsTests(unittest.TestCase):
         text = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
         for rule in (
             "git fetch",
-            "Create worktrees only when the user explicitly requests one.",
+            "ask the user whether to use a worktree or a clone and where to put it.",
             "Conventional Commits",
             "Never force-push unless the user explicitly requests it.",
             "Never commit secrets or private information",
