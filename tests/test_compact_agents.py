@@ -20,7 +20,7 @@ class CompactAgentInstructionsTests(unittest.TestCase):
             "temp/",
             ".gitignore",
             "PowerShell 7",
-            "temp/task-plans/",
+            "Store only task plans in `temp/task-plans/`.",
         ):
             with self.subTest(rule=rule):
                 self.assertIn(rule, text)
