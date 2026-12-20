@@ -25,7 +25,7 @@ class AgentRoleTests(unittest.TestCase):
         self.addCleanup(output.stop)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        root = Path(self.tmp.name)
+        root = Path(self.tmp.name).resolve()
         self.repo, self.home = root / "repo", root / "home"
         self.repo.mkdir()
         (self.repo / "skills").mkdir()

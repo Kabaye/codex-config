@@ -18,6 +18,7 @@ SPEC.loader.exec_module(manage)
 
 class InstructionLayoutTests(unittest.TestCase):
     def _fixture(self, root: Path):
+        root = root.resolve()
         repo = root / "repo"
         home = root / "home"
         projects = root / "projects"
