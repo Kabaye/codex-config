@@ -21,6 +21,22 @@ The shared `bots/AGENTS.md` source is installed as `<projects-root>/AGENTS.md` a
 
 `CODEX_PROJECT_STYLE.md` is the retained optional reference for Codex project colors, icons, and workspace ordering. It is consulted when styling projects; installation does not apply it automatically.
 
+## Delivery defaults
+
+The shared instructions cover both profiles. Explicit limits and project release requirements take precedence.
+Decisions apply to corrections and retries within the same task and target.
+
+| Request or situation | Expected action |
+| --- | --- |
+| Investigate, review or propose changes | Return findings within the requested scope. |
+| Implement a repository change | Verify, commit, push and check the remote revision and required CI. Skip optional deployment. |
+| Update a tool already installed in Private | Apply the relevant local update and check the installed result. |
+| Fix a running personal service in Private | Use the established release path for the unambiguous target and check the live result. Handle announcements separately. |
+| A push would deploy to an unclear target or needs permission | Complete independent work and ask once about that deployment before pushing. |
+| The user explicitly rules out deployment | Hold any push that would deploy and report the constraint. |
+
+Corporate builds run in cloud CI. The Work profile keeps branch selection, build restrictions and final pipeline verification in its Work delivery section.
+
 ## Global specialist roles
 
 `agent_roles` applies independently of the Work/Private profile and native Solo/Team mode. It installs Terra Computer and Astra Designer under `$CODEX_HOME/agents/codex-config/`. Astra uses `gpt-6.2-astra` / high for design generation only after the user explicitly requests or selects it; the root may offer root/Sol 6.2 or Astra and keeps the work with root/Sol until that choice. Role models, effort and instructions live only in the source TOML. For manual installation, copy each declared source to its mapped destination under `$CODEX_HOME/agents/`, using UTF-8 and LF line endings. This manager uses only the `codex-config/` namespace; native profile roles use the separate `codex-profiles/` namespace.

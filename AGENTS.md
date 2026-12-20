@@ -1,12 +1,14 @@
 ## Git and workspace
 
-- **Before every task in a Git repository with a remote, run `git fetch`.**
-- Use the existing checkout and work on the repository's default branch (`main` or `master`).
+- Run `git fetch` at the start of each task in a repository with a remote. Share the result across follow-ups and workers.
+  Refresh on handoff, machine or branch change, concurrent updates or push rejection.
+- Use the existing checkout and the repository's default branch (`main` or `master`). Inspect local changes before updating.
+  Fast-forward a clean branch when behind.
 - Create branches, tags, or stashes only at the user's explicit request.
 - If parallel work needs a separate checkout, ask the user whether to use a worktree or a clone and where to put it.
   Once the work is safely integrated or handed off, remove the temporary checkout and any temporary branch created for it.
-- Report pre-existing local changes and stashes with their date and purpose when known.
-  Ask the user how to handle them before modifying, moving, or discarding them.
+- Report pre-existing local changes and stashes with their date and purpose when known. Continue independent work around them.
+  Ask before modifying, moving, discarding or publishing them.
 - Use Conventional Commits.
 - Never force-push unless the user explicitly requests it.
 
@@ -62,13 +64,25 @@
 
 ## Work and verification
 
+- Resolve routine choices from the request, project rules and current state. Carry approvals and limits through corrections,
+  retries and handoffs within the same scope. Ask only when a missing decision blocks the next action.
+  Explain the consequence and continue independent work while waiting.
+- Reuse findings and checks while their inputs hold. Refresh mutable state before acting on it.
+  Verify uncertain writes before retrying. Retry only after a relevant change or evidence of a transient failure.
 - Run focused tests while implementing and broader checks after the full implementation.
-- At the start of a deployable task, state the planned push and whether server deployment is in scope.
-  If unspecified, ask immediately whether to deploy. Continue authorized work while waiting.
-  Get the answer before any action that triggers deployment, including a push.
-  A request to install immediately authorizes push and deployment when the target is a server. Follow the project's release rules.
+  Verify the requested behavior where the user relies on it. Identify any part you could not verify.
 - For Telegram bot projects, read the `bots/AGENTS.md` rules in `{{PROJECTS_ROOT}}/AGENTS.md`.
   Before implementation, synchronize them into a `codex-config:bots` block in the repository's `AGENTS.md` and follow them. Preserve the rest of the file.
+
+## Delivery
+
+- For authorized implementation, finish delivery in the same task. Honor explicit limits and project release rules.
+  Keep investigation, review and planning requests within their scope.
+- Review the staged diff, commit and push only the task's verified changes. Verify the remote commit and required CI.
+  Routine commits, pushes, CI and local updates need no separate confirmation or opening announcement.
+- Check what a push triggers. A request to install on a server includes the necessary push and deployment.
+  Skip optional deployments without asking. If a required step would deploy and the target or permission is unclear,
+  ask once before that step, including before an automatic deployment on push. Hold any step that violates an explicit limit.
 
 ## Task workflow
 
@@ -91,4 +105,5 @@
 - Be precise, distinguish verified facts from assumptions, and prefer clear explanations or diagrams when they help.
 - Use HTML when useful; generate PDF only when explicitly requested.
 - Keep external tickets, reviews, and release notes focused on observable changes, not raw agent logs.
-- Summarize changes, checks, unresolved risks, and required manual steps. Match the user's numbering when they gave a numbered task list.
+- Lead with the result. Report relevant checks, unresolved risks and required manual steps. Omit routine Git narration
+  and disclaimers about unrelated deployments. Match the user's numbering when they gave a numbered task list.

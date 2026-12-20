@@ -174,6 +174,24 @@ class InstructionLayoutTests(unittest.TestCase):
                     target = manifest["instruction_targets"][name]
                     self.assertEqual(targets[name][0].name, target["path"])
 
+    def test_delivery_rules_in_each_installed_profile(self):
+        repo = SCRIPT.parents[1]
+        manifest = manage.load_manifest(repo, base_only=True)
+        private_root = Path("projects") / "private"
+        for profile in ("private", "work"):
+            with self.subTest(profile=profile):
+                blocks = manage.render_instruction_blocks(repo, manifest, private_root, profile)
+                rules = " ".join(blocks["global"].split())
+                self.assertNotIn("ask immediately whether to deploy", rules)
+                self.assertNotIn("state the planned push", rules)
+                self.assertIn("no separate confirmation or opening announcement", rules)
+                self.assertIn("Skip optional deployments without asking", rules)
+                self.assertIn("before an automatic deployment on push", rules)
+                self.assertIn("Honor explicit limits and project release rules", rules)
+                self.assertEqual("existing local installation" in rules, profile == "private")
+                self.assertEqual("running personal service" in rules, profile == "private")
+                self.assertEqual("Build only in cloud CI" in rules, profile == "work")
+
     def _inline_work_sources(self, args):
         path = args.repo / "manifest.json"
         manifest = json.loads(path.read_text(encoding="utf-8"))

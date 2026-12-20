@@ -11,18 +11,12 @@
 
 ## Work delivery
 
-For corporate targets only, these rules replace the shared defaults for fetching, branch selection and deployment questions.
+For corporate targets only, these rules override the shared defaults for fetching and branch selection.
 
 - Reuse the checkout and task or MR branch. Otherwise use the default branch or create a task branch as needed.
   Use a separate worktree only on explicit request for this task. Ask before making another clone.
-- Inspect local changes. Fetch before the first edit or when remote state matters. Share that baseline across follow-ups and workers.
-  Refresh on handoff, machine or branch change, concurrent updates or push rejection. Fast-forward a clean, behind branch.
-- Reuse findings and checks while their inputs hold. Refresh mutable state before acting on it. Retry only after a relevant change
-  or evidence of a transient failure. Verify uncertain writes before retrying. Preserve partial progress and report persistent blockers.
-- Group related changes with their tests and documentation. Split independently deliverable changes. Review the staged diff,
-  push completed work promptly unless held, and verify the remote commit. Follow project merge and release rules.
-- Check what a push triggers. Ask once only if the next step would deploy to a target without authorization, including automatic deployment on push.
-  Ordinary CI needs no deployment question. Honor existing approvals and explicit limits.
+- Fetch before the first edit or when remote state matters. Group related changes with their tests and documentation.
+  Push independently deliverable changes promptly and follow project merge rules.
 - Build only in cloud CI. Never compile locally, including through tests. Root owns delivery and final CI verification for the exact pushed commit.
   Check the full pipeline and required quality gates. Inspect failed jobs, fix in-scope failures and verify the new revision.
 
