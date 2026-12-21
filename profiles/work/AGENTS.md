@@ -1,35 +1,30 @@
 ## Work environment
 
-- Classify the target by its repository root (`git rev-parse --show-toplevel`), or its working directory outside Git.
+- Classify targets by the repository root (`git rev-parse --show-toplevel`) or working directory outside Git.
   Compare normalized absolute path components, case-insensitively on Windows.
-- For `{{PRIVATE_ROOT}}` and its descendants, use the personal Git identity.
-  Use personal accounts only for explicitly authorized tasks.
-  Obtain credentials only from the installed `access-personal` access file and use its file helper for SSH.
-- For targets elsewhere, use work accounts and the corporate Git identity. Keep work and personal access separate.
-- Webex CLI (`$HOME/Programs/webex-cli/webex.exe`) is available for work communication. You may send messages only when explicitly requested by the user.
-- Use the bundled Codex core with this profile. Do not install, enable or run Better Codex in Work.
+- Under `{{PRIVATE_ROOT}}`, including the root itself, use the personal Git identity. Use personal accounts only for explicitly authorized tasks.
+  Obtain credentials only from the installed `access-personal` access file and use its file helper for SSH with explicit `--client`.
+- Elsewhere use work accounts and the corporate Git identity. Keep work and personal access separate.
+- Webex CLI (`$HOME/Programs/webex-cli/webex.exe`) is available for work. You may send messages only when explicitly requested by the user.
+- Use the bundled Codex core. Do not install, enable or run Better Codex in Work.
 
 ## Work delivery
 
-For corporate targets only, these rules override the shared defaults for fetching and branch selection.
+For corporate targets only, these checkout and fetch rules override the shared defaults.
 
 - Reuse the checkout and task or MR branch. Otherwise use the default branch or create a task branch as needed.
-  Use a separate worktree only on explicit request for this task. Ask before making another clone.
-- Fetch before the first edit or when remote state matters. Group related changes with their tests and documentation.
+  Use worktrees only on explicit request. Ask before another clone.
+- Fetch before the first edit or when remote state matters. Group related changes with tests and documentation.
   Push independently deliverable changes promptly and follow project merge rules.
-- Build only in cloud CI. Never compile locally, including through tests. Root owns delivery and final CI verification for the exact pushed commit.
-  Check the full pipeline and required quality gates. Inspect failed jobs, fix in-scope failures and verify the new revision.
+- Build only in cloud CI. Never compile locally, including through tests. Root verifies the exact pushed revision, full pipeline and gates.
+  Inspect failed jobs, fix in-scope failures and verify the new revision.
 
-## Engineering for work projects
+## Work project checks
 
-- Compare acceptance scenarios with the built-in flow for the intended role and deployed version. What would users lose without custom code?
+- Check acceptance scenarios against the built-in flow for the intended role and deployed version.
   Before adding a workaround, explain the verified gap and when to remove it.
-- Trace each changed value from writers to storage and consumers. Keep one source of truth. Check existing data, incoming references
-  and obsolete settings before removal.
-- Never bypass a UI restriction through an API. After authorized changes, reopen the saved configuration and verify the downstream action.
-- Count requests per batch, including calls inside helpers. Prefer server filters and bulk reads. Verify matches and pagination before dependent writes.
-  A failed or partial read cannot prove absence.
-- Keep code with its owner. Share helpers only when callers agree on inputs, results and failure behavior.
-- Keep sensitive data out of diagnostics. Tell operators what succeeded, what failed and how to recover.
-- Before pushing, review the whole solution, then the diff line by line. Check requirements and standards separately.
-  Identify the defect existing tests would miss before adding a test. Report unverified scenarios.
+- Never bypass UI restrictions through an API. Reopen saved configuration after an authorized change and verify the downstream action.
+- Count requests per batch, including helpers. Prefer server filters and bulk reads. Check matches and pagination before dependent writes.
+  Failed or partial reads cannot establish absence.
+- Review the whole solution and the diff line by line before pushing. Check requirements and standards separately.
+  Tell operators what succeeded, what failed and how to recover.

@@ -192,6 +192,15 @@ class InstructionLayoutTests(unittest.TestCase):
                 self.assertEqual("existing local installation" in rules, profile == "private")
                 self.assertEqual("running personal service" in rules, profile == "private")
                 self.assertEqual("Build only in cloud CI" in rules, profile == "work")
+                self.assertIn("Resume only a verified pause in the same chat and scope", rules)
+                self.assertIn("Desktop use needs explicit permission for the task", rules)
+                self.assertEqual(rules.count("trace writers, storage and readers"), 1)
+
+                bot_rules = " ".join(blocks["projects"].split())
+                self.assertIn("without asking about or sending an announcement by default", bot_rules)
+                self.assertIn("Send only with explicit user authorization", bot_rules)
+                self.assertIn("After verification, send", bot_rules)
+                self.assertNotIn("authorized component broadcaster", rules)
 
     def _inline_work_sources(self, args):
         path = args.repo / "manifest.json"

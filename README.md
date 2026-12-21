@@ -34,6 +34,11 @@ Decisions apply to corrections and retries within the same task and target.
 | Fix a running personal service in Private | Use the established release path for the unambiguous target and check the live result. Handle announcements separately. |
 | A push would deploy to an unclear target or needs permission | Complete independent work and ask once about that deployment before pushing. |
 | The user explicitly rules out deployment | Hold any push that would deploy and report the constraint. |
+| Deploy an authorized Telegram bot update | Verify the release without asking about an announcement by default. |
+
+For changes visible to users of a shared component, prepare an announcement only on request or when the project requires one.
+Agree on the final Russian text before deployment unless the user waives that review. Sending always requires explicit authorization
+and a verified release. Retain suppression for covered follow-up fixes.
 
 Corporate builds run in cloud CI. The Work profile keeps branch selection, build restrictions and final pipeline verification in its Work delivery section.
 
