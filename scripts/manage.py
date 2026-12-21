@@ -27,6 +27,10 @@ ROUTING_END = "<!-- codex-profiles:end -->"
 SOURCE_MARKER_RE = re.compile(r"^<!-- codex-config:source (.+) -->$", re.MULTILINE)
 SAFE_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+PROFILE_WORKER_HANDOFFS = {
+    "codex-config/luna-worker.toml": "codex-profiles/luna-worker.toml",
+    "codex-config/sol-worker.toml": "codex-profiles/sol-worker.toml",
+}
 WINDOWS_RESERVED_NAMES = {
     "CON",
     "PRN",
@@ -270,6 +274,9 @@ def desired_agent_roles(repo_root: Path, manifest: dict[str, Any]) -> dict[str, 
         for key in ("name", "description", "model", "model_reasoning_effort", "developer_instructions"):
             if not isinstance(definition.get(key), str) or not definition[key].strip():
                 raise ConfigError(f"Agent role source is missing {key}: {source}")
+        delegation = definition.get("agents")
+        if not isinstance(delegation, dict) or delegation.get("enabled") is not False:
+            raise ConfigError(f"Nested delegation must be disabled: {source}")
         desired[name] = raw
     return desired
 
@@ -292,7 +299,7 @@ def load_role_state(home: Path) -> dict[str, Any] | None:
     return state
 
 
-def legacy_profile_role_ownership(home: Path) -> tuple[dict[str, str], dict[Path, bytes | None]]:
+def legacy_profile_role_state(home: Path) -> tuple[dict[str, Any], dict[Path, bytes | None]]:
     path = home / "profiles" / "roles-state.json"
     raw = role_file_bytes(path, home)
     if raw is None:
@@ -306,7 +313,7 @@ def legacy_profile_role_ownership(home: Path) -> tuple[dict[str, str], dict[Path
         validate_role_name(name, namespace=None)
         if not isinstance(digest, str) or not SHA256_RE.fullmatch(digest):
             raise ConfigError("Invalid legacy profiles role ownership hash")
-    return (state["owned"] if state["version"] in {1, 2} else {}), {path: raw}
+    return state, {path: raw}
 
 
 def plan_agent_roles(
@@ -319,7 +326,7 @@ def plan_agent_roles(
     old: dict[Path, bytes | None] = {}
     target: dict[Path, bytes | None] = {}
     proof: dict[Path, bytes | None] = {}
-    legacy_owned = None
+    legacy_state = None
     for name in sorted(set(owned) | set(desired)):
         path = home / "agents" / name
         raw = role_file_bytes(path, home)
@@ -348,11 +355,27 @@ def plan_agent_roles(
         except UnicodeError:
             identical = False
         if not identical:
-            if legacy_owned is None:
-                legacy_owned, proof = legacy_profile_role_ownership(home)
-            if legacy_owned.get(flat_name) != sha256_bytes(raw):
+            if legacy_state is None:
+                legacy_state, proof = legacy_profile_role_state(home)
+            if (legacy_state.get("version") not in {1, 2}
+                    or legacy_state["owned"].get(flat_name) != sha256_bytes(raw)):
                 raise ConfigError(f"Unowned legacy flat agent role collision: {flat_name}")
         old[flat_path], target[flat_path] = raw, None
+    for name, legacy_name in PROFILE_WORKER_HANDOFFS.items():
+        if name not in desired:
+            continue
+        legacy_path = home / "agents" / legacy_name
+        raw = role_file_bytes(legacy_path, home)
+        if raw is None:
+            proof[legacy_path] = None
+            continue
+        if legacy_state is None:
+            legacy_state, state_proof = legacy_profile_role_state(home)
+            proof.update(state_proof)
+        if (legacy_state.get("version") != 3
+                or legacy_state["owned"].get(legacy_name) != sha256_bytes(raw)):
+            raise ConfigError(f"Unowned or modified profiles agent role collision: {legacy_name}")
+        old[legacy_path], target[legacy_path] = raw, None
     path = role_state_path(home)
     old[path] = role_file_bytes(path, home)
     target[path] = ((json.dumps({"version": 1, "owned": {
@@ -400,12 +423,37 @@ def restore_agent_roles(journal: dict[str, Any], transaction: Path, home: Path) 
     if not isinstance(roles, dict) or not isinstance(journal.get("roles_state_existed"), bool):
         raise ConfigError("Interrupted transaction has invalid role ownership backup")
     validate_role_locations(home)
+    handoffs = {legacy: name for name, legacy in PROFILE_WORKER_HANDOFFS.items()}
     for name, existed in roles.items():
-        validate_role_name(name)
         if not isinstance(existed, bool):
             raise ConfigError("Interrupted transaction has invalid role file backup")
+        if name in handoffs:
+            if not existed or handoffs[name] not in roles:
+                raise ConfigError("Interrupted transaction has invalid profiles role handoff backup")
+        else:
+            validate_role_name(name)
         backup = transaction / "backups" / "role-files" / name
         ensure_no_links(backup, transaction)
+        role_file_bytes(home / "agents" / name, home)
+    # Restore a retired worker only from a backup authenticated by its original owner.
+    # Recover it before undoing publication of its new namespaced copy.
+    for name in handoffs.keys() & roles.keys():
+        target = home / "agents" / name
+        backup = transaction / "backups" / "role-files" / name
+        raw = role_file_bytes(backup, transaction)
+        current = role_file_bytes(target, home)
+        if raw is None or (current is not None and current != raw):
+            raise ConfigError(f"Interrupted profiles role handoff backup or target changed: {name}")
+        if current is None:
+            legacy_state, _ = legacy_profile_role_state(home)
+            if (legacy_state.get("version") != 3
+                    or legacy_state["owned"].get(name) != sha256_bytes(raw)):
+                raise ConfigError(f"Cannot verify interrupted profiles role handoff: {name}")
+            restore_optional_file(target, backup, True)
+    for name, existed in roles.items():
+        if name in handoffs:
+            continue
+        backup = transaction / "backups" / "role-files" / name
         restore_optional_file(home / "agents" / name, backup, existed)
     backup = transaction / "backups" / "roles-state.json"
     ensure_no_links(backup, transaction)
@@ -421,6 +469,9 @@ def agent_roles_status(repo_root: Path, manifest: dict[str, Any], home: Path) ->
         raw = role_file_bytes(home / "agents" / name, home)
         roles[name] = (raw is not None and name in desired and raw == desired[name]
                        and owned.get(name) == sha256_bytes(raw))
+        if name in desired and name in PROFILE_WORKER_HANDOFFS:
+            old_path = home / "agents" / PROFILE_WORKER_HANDOFFS[name]
+            roles[name] = roles[name] and role_file_bytes(old_path, home) is None
     return roles, state is not None
 
 

@@ -1,6 +1,8 @@
 # Codex Config
 
-Manages **Codex instructions, universal browser/Computer Use policy, global specialist roles and skill installation**. Root model selection, native Solo/Team workers and their routing belong to [codex-profiles](https://github.com/Kabaye/codex-profiles); skill implementations and encrypted access bundles belong to the separate private `codex-skills` repository. The managers keep separate ownership state.
+Manages common instructions, account policy, native agent roles and skills for Work and Private.
+[codex-profiles](https://github.com/Kabaye/codex-profiles) manages the root model, delegation settings and environment-specific routing.
+The private `codex-skills` repository supplies skill implementations and encrypted access bundles.
 
 ## Instruction sources
 
@@ -15,7 +17,8 @@ For manual installation, open `profiles.private` or `profiles.work` in the manif
 
 Both installations carry their complete account policy in the global `AGENTS.md`. Work applies the inline personal-account, Git-identity and SSH access-file rules under `<projects-root>/private`, using normalized path components; it applies the work rules elsewhere. The Work installation's personal policy remains independent of the separate Private installation.
 
-Corporate routing and native Solo/Team delegation belong to the global `codex-profiles` block. Universal browser/Computer Use and default language policies belong to this repository's common `AGENTS.md` and are installed in both profiles. Install or instruction sync retires recorded legacy `WORK.md`/`PRIVATE.md` blocks while preserving user prose and other managers' blocks.
+Both profiles use the same delegation, browser and language rules from `AGENTS.md`. The `codex-profiles` block scopes native
+delegation to the appropriate route and defines corporate routing on Work. Sync preserves other managed blocks and user text.
 
 The shared `bots/AGENTS.md` source is installed as `<projects-root>/AGENTS.md` and synchronized into bot repositories when working on Telegram bots. Other project instructions remain untouched.
 
@@ -42,15 +45,28 @@ and a verified release. Retain suppression for covered follow-up fixes.
 
 Corporate builds run in cloud CI. The Work profile keeps branch selection, build restrictions and final pipeline verification in its Work delivery section.
 
-## Global specialist roles
+## Global agent roles
 
-`agent_roles` applies independently of the Work/Private profile and native Solo/Team mode. It installs Terra Computer and Astra Designer under `$CODEX_HOME/agents/codex-config/`. Astra uses `gpt-6.2-astra` / high for design generation only after the user explicitly requests or selects it; the root may offer root/Sol 6.2 or Astra and keeps the work with root/Sol until that choice. Role models, effort and instructions live only in the source TOML. For manual installation, copy each declared source to its mapped destination under `$CODEX_HOME/agents/`, using UTF-8 and LF line endings. This manager uses only the `codex-config/` namespace; native profile roles use the separate `codex-profiles/` namespace.
+Both profiles use the four files declared by `agent_roles`. Their model, effort and instructions live in `agents/*.toml`.
+All four disable nested delegation.
 
-`sync-roles` installs or refreshes only those role files and `$CODEX_HOME/codex-config/roles-state.json`. It needs no private skills checkout, crypto dependency or passphrase. The version-1 role state records relative POSIX destination paths and SHA-256 hashes of the actual installed bytes. Full install/remove also manage these roles within their existing rollback transactions; unrelated native and custom roles remain untouched.
+| Role | Assignment |
+| --- | --- |
+| `sol_worker` | Implementation, debugging and complex tasks |
+| `luna_worker` | Mechanical edits, exploration and routine checks |
+| `terra_computer` | Authorized desktop interaction |
+| `astra_designer` | Design generation only when explicitly selected |
 
-For migration from flat role files, run `./manage.ps1 sync-roles` first, then refresh the installed native profile's current mode with its manager. Config publishes the nested role before removing an authenticated flat copy. A flat role can be adopted when its canonical contents match the source, or when older config/profiles ownership state proves its exact current hash. Config-owned roles with local edits, unowned collisions and linked paths are refused; `--force` does not bypass role ownership checks. Edit role sources and run `sync-roles` to change pinned role data. `capture` does not capture role edits.
+`sync-roles` updates `$CODEX_HOME/agents/codex-config/` and its hashes in `$CODEX_HOME/codex-config/roles-state.json`.
+It needs no skills checkout or passphrase. Full install and remove use the same ownership checks and rollback.
+For a manual install, copy the declared TOMLs to their mapped destinations as UTF-8 with LF line endings.
 
-Both managers coordinate role publication through `$CODEX_HOME/.agent-roles.lock`. A leftover lock requires review before retrying. Ownership and transaction state should not be deleted manually.
+When upgrading, run `./manage.ps1 sync-roles` before updating [codex-profiles](https://github.com/Kabaye/codex-profiles).
+The manager publishes each new role before removing a verified old copy. Sol and Luna under `agents/codex-profiles/`
+require the original ownership record and matching file hashes. Older flat copies require identical contents or verified ownership.
+The profile installer then retires its obsolete role record. Both managers coordinate through `$CODEX_HOME/.agent-roles.lock`.
+
+Resolve edited roles and ownership conflicts at the source. `--force` cannot override role checks. `capture` excludes roles.
 
 ## Skill installation and access
 
@@ -75,7 +91,7 @@ Requires **PowerShell 7**, **Python 3.11+**, Git, and the private `codex-skills`
 # Refresh only managed instructions, preserving skills/auth/model/roles
 ./manage.ps1 sync-instructions -Profile work
 
-# Refresh only global specialist roles, without private skills or passphrase access
+# Refresh only global agent roles, without private skills or passphrase access
 ./manage.ps1 sync-roles -DryRun
 ./manage.ps1 sync-roles
 
@@ -92,7 +108,7 @@ Use `-Profile private` for the personal installation. `install` and `update` ask
 
 Selecting a different project installs the skill set there and removes the previous managed copies after checking their recorded hashes. Resolve existing same-name skills in the destination and local edits in the old locations before moving. Other project skills stay in place. `status`, `capture`, and `remove` use the recorded destination. `update` only fast-forwards clean repositories.
 
-Installation updates `codex-config`-owned blocks, selected skills and declared specialist roles. Instruction sync updates only instruction blocks and their hashes; it does not inspect or modify installed roles, model configuration or skills. Unrelated user content and `codex-profiles` markers remain intact. Edited owned blocks are refused unless explicitly reconciled (`capture` or reviewed `--force`). Manager transactions have rollback and state under `$CODEX_HOME/codex-config/`; do not manually delete this installed state.
+Installation updates `codex-config`-owned blocks, selected skills and declared agent roles. Instruction sync updates only instruction blocks and their hashes; it does not inspect or modify installed roles, model configuration or skills. Unrelated user content and `codex-profiles` markers remain intact. Edited owned blocks are refused unless explicitly reconciled (`capture` or reviewed `--force`). Manager transactions have rollback and state under `$CODEX_HOME/codex-config/`; do not manually delete this installed state.
 
 ## Verification
 

@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import tomllib
 import unittest
 from unittest import mock
 
@@ -91,6 +92,57 @@ class AgentRoleTests(unittest.TestCase):
         path.write_text(json.dumps({"version": 2, "profile": "private", "mode": "team",
                                    "owned": {self.legacy_role_path().name: manage.sha256_bytes(raw)}}), encoding="utf-8")
         return path
+
+    def declare_worker(self, worker):
+        name = f"{worker}-worker.toml"
+        source = self.repo / "agents" / name
+        source.write_text(self.definition().replace("fixture_gui", f"{worker}_worker"), encoding="utf-8")
+        self.manifest["agent_roles"][f"codex-config/{name}"] = f"agents/{name}"
+        self.write_manifest()
+        return self.home / "agents" / "codex-config" / name
+
+    def seed_profile_workers(self, *workers):
+        owned = {}
+        old_roles = {}
+        for worker in workers:
+            target = self.declare_worker(worker)
+            old = self.home / "agents" / "codex-profiles" / target.name
+            old.parent.mkdir(parents=True, exist_ok=True)
+            raw = self.definition("older-fixture-model").replace("fixture_gui", f"{worker}_worker").encode()
+            old.write_bytes(raw)
+            owned[f"codex-profiles/{old.name}"] = manage.sha256_bytes(raw)
+            old_roles[target] = old
+        state = self.home / "profiles" / "roles-state.json"
+        manage.write_json(state, {"version": 3, "profile": "private", "mode": "team", "owned": owned})
+        return state, old_roles
+
+    def test_published_roles_and_delegation_rules_are_shared(self):
+        root = SCRIPT.parents[1]
+        manifest = manage.load_manifest(root, base_only=True)
+        desired = manage.desired_agent_roles(root, manifest)
+        self.assertEqual(set(desired), {
+            "codex-config/sol-worker.toml", "codex-config/luna-worker.toml",
+            "codex-config/terra-computer.toml", "codex-config/astra-designer.toml",
+        })
+        rules = (root / "AGENTS.md").read_text(encoding="utf-8")
+        for profile in ("work", "private"):
+            self.assertEqual(manifest["profiles"][profile]["global_fragments"].count("AGENTS.md"), 1)
+        for name, raw in desired.items():
+            role = tomllib.loads(raw.decode("utf-8"))
+            self.assertEqual(role["name"], Path(name).stem.replace("-", "_"))
+            self.assertIs(role["agents"]["enabled"], False)
+            self.assertIn(role["name"], rules)
+        for rule in ("prefer one active worker", "at most three delegated jobs", "fork_turns",
+                     "Use the user-selected root model and effort", "Independent review only"):
+            self.assertEqual(rules.count(rule), 1)
+        self.assertNotIn("work-quotas.json", rules)
+        self.assertNotIn("## Team mode", rules)
+
+    def test_roles_must_disable_nested_delegation(self):
+        self.source.write_text(self.definition().replace("enabled = false", "enabled = true"), encoding="utf-8")
+        with self.assertRaisesRegex(manage.ConfigError, "Nested delegation"):
+            manage.sync_roles_command(self.args)
+        self.assertEqual(self.snapshot(), {})
 
     def test_sync_roles_installs_source_data_and_independent_ownership_without_skills_or_secrets(self):
         (self.repo / "skills").rmdir()
@@ -271,6 +323,183 @@ class AgentRoleTests(unittest.TestCase):
         self.assertEqual(foreign.read_text(), "foreign role fixture\n")
         self.assertEqual(foreign_state.read_text(), "foreign state fixture\n")
 
+    def test_namespaced_workers_transfer_only_declared_owned_roles_and_are_idempotent(self):
+        state, old_roles = self.seed_profile_workers("luna", "sol")
+        foreign = self.home / "agents" / "codex-profiles" / "custom.toml"
+        foreign.write_bytes(b"foreign role fixture\n")
+        legacy_state = state.read_bytes()
+        before = self.snapshot()
+        self.args.dry_run = True
+        manage.sync_roles_command(self.args)
+        self.assertEqual(self.snapshot(), before)
+        self.args.dry_run = False
+        real_write = manage.atomic_write_bytes
+
+        def verify_publication_order(path, raw):
+            if path in old_roles:
+                self.assertTrue(old_roles[path].exists())
+            real_write(path, raw)
+
+        with mock.patch.object(manage, "atomic_write_bytes", side_effect=verify_publication_order):
+            manage.sync_roles_command(self.args)
+        for target, old in old_roles.items():
+            self.assertFalse(old.exists())
+            expected = (self.repo / "agents" / target.name).read_bytes().replace(b"\r\n", b"\n")
+            self.assertEqual(target.read_bytes(), expected)
+            self.assertEqual(self.state()["owned"][f"codex-config/{target.name}"], manage.sha256_file(target))
+        self.assertEqual(state.read_bytes(), legacy_state)
+        self.assertEqual(foreign.read_bytes(), b"foreign role fixture\n")
+        after = self.snapshot()
+        manage.sync_roles_command(self.args)
+        self.assertEqual(self.snapshot(), after)
+        manage.remove_command(self.args)
+        self.assertEqual(state.read_bytes(), legacy_state)
+        self.assertTrue(foreign.exists())
+
+    def test_profile_namespace_protection_applies_only_to_two_exact_worker_names(self):
+        state, old = self.seed_profile_workers("luna", "sol", "other")
+        del self.manifest["agent_roles"]["codex-config/luna-worker.toml"]
+        self.write_manifest()
+        manage.sync_roles_command(self.args)
+        remaining = {path.name for path in old.values() if path.exists()}
+        self.assertEqual(remaining, {"luna-worker.toml", "other-worker.toml"})
+        self.assertTrue(state.exists())
+
+    def test_namespaced_worker_requires_version_three_prefixed_ownership_and_exact_hash(self):
+        state, old_roles = self.seed_profile_workers("sol")
+        target, old = next(iter(old_roles.items()))
+        # Even a byte-identical unowned copy in another manager's directory is protected.
+        raw = (self.repo / "agents" / target.name).read_bytes()
+        old.write_bytes(raw)
+        prefixed = f"codex-profiles/{old.name}"
+        digest = manage.sha256_bytes(raw)
+        original_state = {"version": 3, "profile": "private", "mode": "team"}
+        self.args.force = True
+        for invalid_state in (None, {**original_state, "owned": {}},
+                              {**original_state, "owned": {prefixed: "0" * 64}},
+                              {**original_state, "version": 2, "owned": {prefixed: digest}},
+                              {**original_state, "owned": {old.name: digest}}):
+            with self.subTest(state=invalid_state):
+                state.unlink(missing_ok=True)
+                if invalid_state is not None:
+                    manage.write_json(state, invalid_state)
+                before = self.snapshot()
+                with self.assertRaisesRegex(manage.ConfigError, "Unowned or modified profiles agent role collision"):
+                    manage.sync_roles_command(self.args)
+                self.assertEqual(self.snapshot(), before)
+
+    def test_namespaced_worker_preflight_rechecks_ownership_and_legacy_absence(self):
+        state, old_roles = self.seed_profile_workers("luna")
+        target, old = next(iter(old_roles.items()))
+        manifest = manage.load_manifest(self.repo, base_only=True)
+        with manage.AgentRolesLock(self.home):
+            plan = manage.plan_agent_roles(self.repo, manifest, self.home)
+            state.write_bytes(state.read_bytes() + b"\n")
+            with self.assertRaisesRegex(manage.ConfigError, "changed during preflight"):
+                manage.apply_agent_role_plan(plan, self.home)
+            raw = old.read_bytes()
+            old.unlink()
+            plan = manage.plan_agent_roles(self.repo, manifest, self.home)
+            old.write_bytes(raw)
+            with self.assertRaisesRegex(manage.ConfigError, "changed during preflight"):
+                manage.apply_agent_role_plan(plan, self.home)
+        self.assertFalse(target.exists())
+
+    def test_namespaced_worker_role_sync_rolls_back_after_old_role_removed(self):
+        _, old_roles = self.seed_profile_workers("luna", "sol")
+        before = self.snapshot()
+        real_write = manage.atomic_write_bytes
+
+        def fail_role_state(path, raw):
+            if path == manage.role_state_path(self.home):
+                for target, old in old_roles.items():
+                    self.assertTrue(target.exists())
+                    self.assertFalse(old.exists())
+                raise OSError("simulated role state write failure")
+            real_write(path, raw)
+
+        with mock.patch.object(manage, "atomic_write_bytes", side_effect=fail_role_state):
+            with self.assertRaisesRegex(OSError, "role state write failure"):
+                manage.sync_roles_command(self.args)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_namespaced_worker_migration_participates_in_full_install_rollback(self):
+        state, old_roles = self.seed_profile_workers("sol")
+        before = self.snapshot()
+        target, old = next(iter(old_roles.items()))
+        real_write = manage.write_json
+
+        def fail_main_state(path, value):
+            if path == manage.state_path(self.home):
+                self.assertFalse(old.exists())
+                self.assertTrue(target.exists())
+                raise OSError("simulated full state write failure")
+            real_write(path, value)
+
+        with mock.patch.object(manage, "write_json", side_effect=fail_main_state):
+            with self.assertRaisesRegex(OSError, "full state write failure"):
+                manage.install_command(self.args)
+        self.assertEqual(self.snapshot(), before)
+        manage.install_command(self.args)
+        self.assertFalse(old.exists())
+        self.assertTrue(target.exists())
+        self.assertEqual(state.read_bytes(), before["profiles/roles-state.json"])
+
+    def test_interrupted_worker_handoff_recovers_from_journal_with_profiles_state_untouched(self):
+        state, old_roles = self.seed_profile_workers("luna", "sol")
+        before = self.snapshot()
+        manifest = manage.load_manifest(self.repo, base_only=True)
+        manager_root = self.home / "codex-config"
+        transaction = manager_root / "txn-sync-roles-worker-fixture"
+        transaction.mkdir(parents=True)
+        with manage.AgentRolesLock(self.home):
+            plan = manage.plan_agent_roles(self.repo, manifest, self.home)
+            backups = manage.backup_agent_roles(plan, transaction, self.home)
+            manage.write_json(transaction / "journal.json", {
+                "schema_version": 1, "phase": "prepared", "operation": "sync-roles",
+                "repo_root": str(self.repo), "home": str(self.home),
+                "projects_root": str(self.args.projects_root), "project_root": str(self.args.project_root),
+                "skills": {}, "project_skills": {}, **backups,
+            })
+            manage.apply_agent_role_plan(plan, self.home)
+        self.assertTrue(all(not old.exists() for old in old_roles.values()))
+        manage.recover_transactions(manager_root, self.home, self.args.projects_root, self.repo, self.args.project_root)
+        self.assertEqual(self.snapshot(), before)
+        self.assertEqual(state.read_bytes(), before["profiles/roles-state.json"])
+
+    def test_worker_handoff_cannot_restore_an_unverified_or_foreign_profile_file(self):
+        state, old_roles = self.seed_profile_workers("sol")
+        target, old = next(iter(old_roles.items()))
+        manifest = manage.load_manifest(self.repo, base_only=True)
+        transaction = self.home / "codex-config" / "txn-sync-roles-worker-fixture"
+        with manage.AgentRolesLock(self.home):
+            plan = manage.plan_agent_roles(self.repo, manifest, self.home)
+            backups = manage.backup_agent_roles(plan, transaction, self.home)
+            manage.apply_agent_role_plan(plan, self.home)
+            malicious = {**backups, "role_files": {**backups["role_files"], "codex-profiles/foreign.toml": False}}
+            with self.assertRaisesRegex(manage.ConfigError, "belongs to another manager"):
+                manage.restore_agent_roles(malicious, transaction, self.home)
+            state.unlink()
+            with self.assertRaisesRegex(manage.ConfigError, "Cannot verify interrupted profiles role handoff"):
+                manage.restore_agent_roles(backups, transaction, self.home)
+        self.assertTrue(target.exists())
+        self.assertFalse(old.exists())
+
+    def test_status_flags_a_remaining_profile_copy(self):
+        target = self.declare_worker("sol")
+        manage.sync_roles_command(self.args)
+        self.assertTrue(target.exists())
+        old = self.home / "agents" / "codex-profiles" / target.name
+        old.parent.mkdir()
+        old.write_bytes(b"foreign fixture copy")
+        with mock.patch("builtins.print") as output:
+            with self.assertRaises(SystemExit) as failure:
+                manage.status_command(self.args)
+        self.assertEqual(failure.exception.code, 1)
+        report = json.loads(output.call_args.args[0])
+        self.assertFalse(report["agent_roles"][f"codex-config/{target.name}"])
+        self.assertFalse(report["healthy"])
+
     def test_unowned_and_modified_legacy_files_are_refused_without_writes(self):
         legacy = self.seed_legacy()
         self.legacy_role_path().write_bytes(self.legacy_role_path().read_bytes() + b"# user edit\n")
@@ -421,6 +650,23 @@ class AgentRoleTests(unittest.TestCase):
         with self.assertRaisesRegex(manage.ConfigError, "Symlinked or junction|escapes its allowed root"):
             manage.sync_roles_command(self.args)
         self.assertEqual((outside / self.role_name).read_text(), "outside fixture\n")
+
+    @unittest.skipUnless(os.name == "nt", "Windows junction test")
+    def test_linked_legacy_profile_namespace_is_refused_without_touching_target(self):
+        import _winapi
+        target = self.declare_worker("sol")
+        outside = Path(self.tmp.name) / "outside"
+        outside.mkdir()
+        old = outside / target.name
+        raw = b"outside worker fixture\n"
+        old.write_bytes(raw)
+        agents = self.home / "agents"
+        agents.mkdir(parents=True)
+        _winapi.CreateJunction(str(outside), str(agents / "codex-profiles"))
+        with self.assertRaisesRegex(manage.ConfigError, "Symlinked or junction|escapes its allowed root"):
+            manage.sync_roles_command(self.args)
+        self.assertEqual(old.read_bytes(), raw)
+        self.assertFalse(target.exists())
 
 
 if __name__ == "__main__":
