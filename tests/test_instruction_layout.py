@@ -193,7 +193,15 @@ class InstructionLayoutTests(unittest.TestCase):
                 self.assertEqual("running personal service" in rules, profile == "private")
                 self.assertEqual("Build only in cloud CI" in rules, profile == "work")
                 self.assertIn("Resume only a verified pause in the same chat and scope", rules)
-                self.assertIn("Desktop use needs explicit permission for the task", rules)
+                self.assertIn("Desktop Computer Use requires the user's explicit permission for this task", rules)
+                self.assertNotIn("then desktop Computer Use", rules)
+                self.assertIn("only the authorized apps and actions to `terra_computer`", rules)
+                self.assertIn("use the service's image upload mode", rules)
+                self.assertEqual("Webex" in rules, profile == "work")
+                self.assertEqual("multipart `files`" in rules, profile == "work")
+                for check in ("Check acceptance scenarios", "Never bypass UI restrictions through an API",
+                              "Count requests per batch", "Review the whole solution and the diff line by line"):
+                    self.assertEqual(rules.count(check), 1)
                 self.assertEqual(rules.count("trace writers, storage and readers"), 1)
 
                 bot_rules = " ".join(blocks["projects"].split())

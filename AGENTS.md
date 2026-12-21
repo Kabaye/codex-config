@@ -28,15 +28,13 @@
 - Before SSH, check `access-personal` for the resource's source. For `agent`, choose a client configured for 1Password.
   For `file`, use the helper with an explicit `--client`. Change modes or grant file exceptions only at the user's explicit request.
 - For authorized Windows work, open required UAC prompts directly. The user confirms in Windows.
-- Prefer a suitable installed CLI, then API/MCP, then browser, then desktop Computer Use.
+- Prefer a suitable installed CLI, then API/MCP, then browser.
   Fix invocation errors before falling back. Respect access denials across interfaces.
 - When the user asks you to send a Telegram message on their behalf, use the connected plugin with @thekabaye by default.
 - When sending images, use the service's image upload mode.
-  In Webex, use the actual MIME type for multipart `files`, use the Messages API if needed and verify the attachment type.
 - Handle routine browser work in Opera through the Browser extension. Never use the in-app browser.
-  Desktop use needs explicit permission for the task. Reuse it for the apps and actions already covered.
-  Delegate to `terra_computer` and verify the visible result.
-  Report missing tools, models or permissions.
+- Desktop Computer Use requires the user's explicit permission for this task. General access and tool failures never authorize it.
+  Delegate only the authorized apps and actions to `terra_computer`. Verify the visible result and report missing tools, models or permissions.
 - Use `astra_designer` only when explicitly selected. Otherwise keep design with root/Sol.
 
 ## Delegation
@@ -61,6 +59,16 @@
   Without a line limit, reconsider lines around 160 characters. Wrap calls at argument boundaries. Name complex inputs before side effects.
 - Run focused tests during implementation and broader checks afterward. Target a failure existing tests miss.
   Verify the user-visible result and flag unverified cases. Keep sensitive data out of diagnostics.
+
+## Project checks
+
+- Check acceptance scenarios against the built-in flow for the intended role and deployed version.
+  Before adding a workaround, explain the verified gap and when to remove it.
+- Never bypass UI restrictions through an API. Reopen saved configuration after an authorized change and verify the downstream action.
+- Count requests per batch, including helpers. Prefer server filters and bulk reads. Check matches and pagination before dependent writes.
+  Failed or partial reads cannot establish absence.
+- Review the whole solution and the diff line by line before pushing. Check requirements and standards separately.
+  Tell operators what succeeded, what failed and how to recover.
 
 ## Files and tools
 

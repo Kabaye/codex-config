@@ -32,11 +32,9 @@
         "task-implement",
         "how",
         "mr-followup",
-        "is-it-on-env",
-        "approve-for-me"
+        "is-it-on-env"
       ],
       "project_skills": [
-        "codex-update",
         "connect-vpn",
         "for-long-running-tasks"
       ]
@@ -56,12 +54,9 @@
         "task-discuss",
         "task-implement",
         "how",
-        "is-it-on-env",
-        "approve-for-me"
+        "is-it-on-env"
       ],
-      "project_skills": [
-        "claude-review"
-      ]
+      "project_skills": []
     }
   },
   "instruction_targets": {

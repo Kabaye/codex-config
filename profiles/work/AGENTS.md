@@ -5,7 +5,9 @@
 - Under `{{PRIVATE_ROOT}}`, including the root itself, use the personal Git identity. Use personal accounts only for explicitly authorized tasks.
   Obtain credentials only from the installed `access-personal` access file and use its file helper for SSH with explicit `--client`.
 - Elsewhere use work accounts and the corporate Git identity. Keep work and personal access separate.
-- Webex CLI (`$HOME/Programs/webex-cli/webex.exe`) is available for work. You may send messages only when explicitly requested by the user.
+- Webex CLI (`$HOME/Programs/webex-cli/webex.exe`) is available for work. Send messages only at the user's explicit request.
+  Set the multipart `files` Content-Type to the actual image MIME type (e.g. `image/png`).
+  Use the Messages API if needed and verify the uploaded type.
 - Use the bundled Codex core. Do not install, enable or run Better Codex in Work.
 
 ## Work delivery
@@ -18,13 +20,3 @@ For corporate targets only, these checkout and fetch rules override the shared d
   Push independently deliverable changes promptly and follow project merge rules.
 - Build only in cloud CI. Never compile locally, including through tests. Root verifies the exact pushed revision, full pipeline and gates.
   Inspect failed jobs, fix in-scope failures and verify the new revision.
-
-## Work project checks
-
-- Check acceptance scenarios against the built-in flow for the intended role and deployed version.
-  Before adding a workaround, explain the verified gap and when to remove it.
-- Never bypass UI restrictions through an API. Reopen saved configuration after an authorized change and verify the downstream action.
-- Count requests per batch, including helpers. Prefer server filters and bulk reads. Check matches and pagination before dependent writes.
-  Failed or partial reads cannot establish absence.
-- Review the whole solution and the diff line by line before pushing. Check requirements and standards separately.
-  Tell operators what succeeded, what failed and how to recover.
