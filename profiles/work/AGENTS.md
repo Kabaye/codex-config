@@ -2,7 +2,8 @@
 
 - Classify targets by the repository root (`git rev-parse --show-toplevel`) or working directory outside Git.
   Compare normalized absolute path components, case-insensitively on Windows.
-- Under `{{PRIVATE_ROOT}}`, including the root itself, use the personal Git identity. Use personal accounts only for explicitly authorized tasks.
+- Under `{{PRIVATE_ROOT}}`, including the root itself, treat targets as personal and use the personal Git identity.
+  Use personal accounts only for explicitly authorized tasks.
   Obtain credentials only from the installed `access-personal` access file and use its file helper for SSH with explicit `--client`.
 - Elsewhere use work accounts and the corporate Git identity. Keep work and personal access separate.
 - Webex CLI (`$HOME/Programs/webex-cli/webex.exe`) is available for work. Send messages only at the user's explicit request.

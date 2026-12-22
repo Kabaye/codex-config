@@ -17,6 +17,8 @@
 - Report existing edits and stashes with date and purpose when known. Work around them. Ask before changing, moving, discarding or publishing them.
 - Use Conventional Commits. Review the staged diff. Commit and push only verified task changes. Check the remote revision and required CI.
   Routine commits, pushes, CI and local updates need no separate confirmation or opening announcement.
+- In either profile, a request to fix a running personal service authorizes deployment to its established target.
+  Deploy and verify the fix and follow-up corrections live without separate approval. Honor explicit limits throughout.
 - Check push effects. Installing on a server includes the necessary push and deployment. Skip optional deployments without asking.
   If a required deployment lacks permission or a clear target, ask once before it, including before an automatic deployment on push.
   Hold steps that conflict with an explicit limit.

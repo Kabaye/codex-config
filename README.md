@@ -37,7 +37,7 @@ Decisions apply to corrections and retries within the same task and target.
 | Investigate, review or propose changes | Return findings within the requested scope. |
 | Implement a repository change | Verify, commit, push and check the remote revision and required CI. Skip optional deployment. |
 | Update a tool already installed in Private | Apply the relevant local update and check the installed result. |
-| Fix a running personal service in Private | Use the established release path for the unambiguous target and check the live result. Handle announcements separately. |
+| Fix a running personal service in Work or Private | Deploy the fix and follow-up corrections to the established target and verify live without separate approval. Preserve explicit limits. |
 | A push would deploy to an unclear target or needs permission | Complete independent work and ask once about that deployment before pushing. |
 | The user explicitly rules out deployment | Hold any push that would deploy and report the constraint. |
 | Deploy an authorized Telegram bot update | Verify the release without asking about an announcement by default. |
