@@ -8,8 +8,8 @@ The private `codex-skills` repository supplies skill implementations and encrypt
 
 | Install profile | Global `$CODEX_HOME/AGENTS.md` | Inline account scope |
 | --- | --- | --- |
-| `work` | `AGENTS.md` + `profiles/work/AGENTS.md` | Personal policy under `<projects-root>/private`; work policy elsewhere |
-| `private` | `AGENTS.md` + `profiles/private/AGENTS.md` | Personal policy |
+| `work` | `common/AGENTS.md` + `profiles/work/AGENTS.md` | Personal policy under `<projects-root>/private`; work policy elsewhere |
+| `private` | `common/AGENTS.md` + `profiles/private/AGENTS.md` | Personal policy |
 
 `manifest.json` lists every profile's instruction sources in concatenation order, their runtime destinations and selected skills. Its global `agent_roles` mapping lists role destinations relative to `$CODEX_HOME/agents/` and their source TOMLs. Current profiles are declared entirely in the manifest; the Python manager reads and applies them. It retains compatibility with older manifests.
 
@@ -17,10 +17,13 @@ For manual installation, open `profiles.private` or `profiles.work` in the manif
 
 Both installations carry their complete account policy in the global `AGENTS.md`. Work applies the inline personal-account, Git-identity and SSH access-file rules under `<projects-root>/private`, using normalized path components; it applies the work rules elsewhere. The Work installation's personal policy remains independent of the separate Private installation.
 
-Both profiles use the same delegation, browser and language rules from `AGENTS.md`. The `codex-profiles` block scopes native
+The root [AGENTS.md](AGENTS.md) governs maintenance of this repository only.
+Both profiles use the same delegation, browser and language rules from [common/AGENTS.md](common/AGENTS.md). The `codex-profiles` block scopes native
 delegation to the appropriate route and defines corporate routing on Work. Sync preserves other managed blocks and user text.
 
-The shared `bots/AGENTS.md` source is installed as `<projects-root>/AGENTS.md` and synchronized into bot repositories when working on Telegram bots. Other project instructions remain untouched.
+The installer publishes [bots/AGENTS.md](bots/AGENTS.md) to `<projects-root>/AGENTS.md`.
+When these rules change, update every repository's existing `codex-config:bots` block in the same task.
+The installer itself only writes its configured targets.
 
 `CODEX_PROJECT_STYLE.md` is the retained optional reference for Codex project colors, icons, and workspace ordering. It is consulted when styling projects; installation does not apply it automatically.
 
@@ -39,7 +42,7 @@ Decisions apply to corrections and retries within the same task and target.
 | The user explicitly rules out deployment | Hold any push that would deploy and report the constraint. |
 | Deploy an authorized Telegram bot update | Verify the release without asking about an announcement by default. |
 
-For changes visible to users of a shared component, prepare an announcement only on request or when the project requires one.
+For changes visible to users of a shared component, prepare an announcement only on explicit request.
 Agree on the final Russian text before deployment unless the user waives that review. Sending always requires explicit authorization
 and a verified release. Retain suppression for covered follow-up fixes.
 

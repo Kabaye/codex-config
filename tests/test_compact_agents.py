@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class CompactAgentInstructionsTests(unittest.TestCase):
     def test_shared_git_and_security_contract(self):
-        text = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+        text = (ROOT / "common/AGENTS.md").read_text(encoding="utf-8")
         for rule in (
             "git fetch",
             "ask the user whether to use a worktree or a clone and where to put it.",
@@ -26,7 +26,7 @@ class CompactAgentInstructionsTests(unittest.TestCase):
                 self.assertIn(rule, text)
 
     def test_only_work_inline_policy_uses_path_conditions(self):
-        shared = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+        shared = (ROOT / "common/AGENTS.md").read_text(encoding="utf-8")
         router = (ROOT / "profiles/work/AGENTS.md").read_text(encoding="utf-8")
         self.assertNotIn("Runtime account policy", shared)
         self.assertNotIn("{{PRIVATE_ROOT}}", shared)

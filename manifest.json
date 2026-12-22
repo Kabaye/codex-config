@@ -15,7 +15,7 @@
   "profiles": {
     "work": {
       "global_fragments": [
-        "AGENTS.md",
+        "common/AGENTS.md",
         "profiles/work/AGENTS.md"
       ],
       "projects_fragments": [
@@ -41,7 +41,7 @@
     },
     "private": {
       "global_fragments": [
-        "AGENTS.md",
+        "common/AGENTS.md",
         "profiles/private/AGENTS.md"
       ],
       "projects_fragments": [

@@ -12,8 +12,8 @@
 - Record each component's audience outside this block in the repository's `AGENTS.md`.
   For authorized releases, deploy and verify without asking about or sending an announcement by default.
   Respect suppression, postponement and customization through covered corrections. Never announce rollbacks.
-- Announce only a user-visible change to a `shared` component when the user requests it or a project rule requires an announcement.
-  For any announcement, agree the exact final message in Russian before deployment unless waived. Renew approval for substantial edits.
-  Send only with explicit user authorization. A project requirement alone cannot authorize sending.
+- Only prepare an announcement when the user requests one for a user-visible change to a `shared` component.
+  Then agree the exact final message in Russian before deployment unless waived. Renew approval for substantial edits.
+  Send only with explicit user authorization. Deployment approval alone never authorizes a broadcast.
 - After verification, send through the authorized component broadcaster, silently when supported or required, idempotently once per version.
   Retry only failed recipients. Report counts only. Focus on benefits, with spaced bullets, restrained emoji and technical details only as needed.

@@ -206,6 +206,8 @@ class InstructionLayoutTests(unittest.TestCase):
 
                 bot_rules = " ".join(blocks["projects"].split())
                 self.assertIn("without asking about or sending an announcement by default", bot_rules)
+                self.assertIn("Only prepare an announcement when the user requests one", bot_rules)
+                self.assertNotIn("or a project rule requires", bot_rules)
                 self.assertIn("Send only with explicit user authorization", bot_rules)
                 self.assertIn("After verification, send", bot_rules)
                 self.assertNotIn("authorized component broadcaster", rules)

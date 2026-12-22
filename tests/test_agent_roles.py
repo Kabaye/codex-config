@@ -124,9 +124,9 @@ class AgentRoleTests(unittest.TestCase):
             "codex-config/sol-worker.toml", "codex-config/luna-worker.toml",
             "codex-config/terra-computer.toml", "codex-config/astra-designer.toml",
         })
-        rules = (root / "AGENTS.md").read_text(encoding="utf-8")
+        rules = (root / "common/AGENTS.md").read_text(encoding="utf-8")
         for profile in ("work", "private"):
-            self.assertEqual(manifest["profiles"][profile]["global_fragments"].count("AGENTS.md"), 1)
+            self.assertEqual(manifest["profiles"][profile]["global_fragments"], ["common/AGENTS.md", f"profiles/{profile}/AGENTS.md"])
         for name, raw in desired.items():
             role = tomllib.loads(raw.decode("utf-8"))
             self.assertEqual(role["name"], Path(name).stem.replace("-", "_"))
