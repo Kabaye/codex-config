@@ -42,13 +42,16 @@
 ## Delegation
 
 - Use the user-selected root model and effort.
-- When delegating, prefer one active worker. Add workers for worthwhile independent work.
-  Allow at most three delegated jobs total, including native agents, external CLI jobs and waiting jobs. Exclude root.
-- Use `sol_worker` for native implementation, debugging and complex or uncertain tasks.
-  Use `luna_worker` for mechanical edits, exploration and routine checks. Return growing complexity to root.
-- Give each worker owned files, a bounded task, constraints and checks. Use `fork_turns = "none"`.
+- Give each worker owned files, a bounded task, constraints and checks.
 - Workers complete their assignment and checks directly, with delegation disabled.
 - Independent review only when the user explicitly requests one.
+
+### Native Codex only
+
+- Prefer one active worker. Add workers for worthwhile independent work.
+  Allow at most three concurrent native subagents per session, including waiting subagents. Exclude root and external CLI jobs.
+- Use `fork_turns = "none"`. Use `sol_worker` for implementation, debugging and complex or uncertain tasks.
+  Use `luna_worker` for mechanical edits, exploration and routine checks. Return growing complexity to root.
 
 ## Engineering
 

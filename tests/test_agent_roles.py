@@ -132,7 +132,11 @@ class AgentRoleTests(unittest.TestCase):
             self.assertEqual(role["name"], Path(name).stem.replace("-", "_"))
             self.assertIs(role["agents"]["enabled"], False)
             self.assertIn(role["name"], rules)
-        for rule in ("prefer one active worker", "at most three delegated jobs", "fork_turns",
+        native = rules.split("### Native Codex only", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("at most three concurrent native subagents per session", native)
+        self.assertIn("Exclude root and external CLI jobs", native)
+        self.assertNotIn("three delegated jobs total", rules)
+        for rule in ("Prefer one active worker", "fork_turns",
                      "Use the user-selected root model and effort", "Independent review only"):
             self.assertEqual(rules.count(rule), 1)
         self.assertNotIn("work-quotas.json", rules)
